@@ -1,5 +1,37 @@
-{"name":"kivilzen-launcher","productName":"KivilzenLauncher","version":"1.0.0","main":"main.js","author":"KivilzenMC","description":"KivilzenMC Launcher",
-"scripts":{"start":"electron .","build":"electron-builder --win"},
-"dependencies":{"adm-zip":"0.5.16","minecraft-launcher-core":"3.18.2","msmc":"5.0.5"},
-"devDependencies":{"electron":"22.3.27","electron-builder":"24.13.3"},
-"build":{"appId":"live.kivilzen.launcher","win":{"target":"nsis","icon":"assets/logo.png"},"nsis":{"oneClick":false,"allowToChangeInstallationDirectory":true},"files":["*.js","index.html","assets/**"]}}
+{
+  "name": "kivilzen-launcher",
+  "productName": "KivilzenLauncher",
+  "version": "1.0.1",
+  "main": "main.js",
+  "author": "KivilzenMC",
+  "description": "KivilzenMC Launcher",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --win"
+  },
+  "dependencies": {
+    "adm-zip": "0.5.16",
+    "minecraft-launcher-core": "3.18.2",
+    "msmc": "5.0.5"
+  },
+  "devDependencies": {
+    "electron": "22.3.27",
+    "electron-builder": "24.13.3"
+  },
+  "build": {
+    "appId": "live.kivilzen.launcher",
+    "win": {
+      "target": "nsis",
+      "icon": "assets/logo.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    },
+    "files": [
+      "*.js",
+      "index.html",
+      "assets/**"
+    ]
+  }
+}
