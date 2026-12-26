@@ -4,6 +4,11 @@ const { Client, Authenticator } = require('minecraft-launcher-core');
 const { Auth } = require('msmc');
 const Zip = require('adm-zip');
 let win, running = false;
+const home = path.join(app.getPath('appData'), '.kivilzen');
+try { const old = app.getPath('userData'); if (!fs.existsSync(home) && fs.existsSync(old)) fs.renameSync(old, home); } catch {}
+fs.mkdirSync(home, { recursive: true });
+app.setPath('userData', home);
+const loaderOf = p => p.loader || (p.fabric ? 'fabric' : '');
 const data = (...p) => path.join(app.getPath('userData'), ...p);
 const inst = id => data('instances', path.basename(id));
 const send = (n, d) => win && !win.isDestroyed() && win.webContents.send(n, d);
@@ -35,7 +40,7 @@ async function java(mc, custom) {
 
 async function install(p, project, type, seen = new Set()) {
   if (seen.has(project)) return; seen.add(project);
-  const q = `game_versions=${encodeURIComponent(JSON.stringify([p.mc]))}` + (type === 'mod' ? '&loaders=%5B%22fabric%22%5D' : '');
+  const q = `game_versions=${encodeURIComponent(JSON.stringify([p.mc]))}` + (type === 'mod' ? '&loaders=' + encodeURIComponent(JSON.stringify([loaderOf(p)])) : '');
   const v = (await json(`https://api.modrinth.com/v2/project/${encodeURIComponent(project)}/version?${q}`))[0];
   if (!v) throw new Error('Bu sürüm için uygun dosya yok: ' + p.mc);
   const f = v.files.find(x => x.primary) || v.files[0];
@@ -71,7 +76,20 @@ async function play({ profile: p, account, cfg }) {
     authorization = (await x.getMinecraft()).mclc();
   } else authorization = await Authenticator.getAuth(account.name);
   const version = { number: p.mc, type: p.type || 'release' };
-  if (p.fabric) {
+  let forge;
+  if (loaderOf(p) === 'forge') {
+    const promos = (await json('https://files.minecraftforge.net/net/minecraftforge/forge/promotions_slim.json')).promos;
+    const f = promos[p.mc + '-recommended'] || promos[p.mc + '-latest'];
+    if (!f) throw new Error('Forge bu sürümü desteklemiyor: ' + p.mc);
+    const full = `${p.mc}-${f}`;
+    forge = data('forge', full + '.jar');
+    if (!fs.existsSync(forge)) {
+      send('status', 'Forge ' + full + ' ...');
+      fs.mkdirSync(path.dirname(forge), { recursive: true });
+      fs.writeFileSync(forge, await get(`https://maven.minecraftforge.net/net/minecraftforge/forge/${full}/forge-${full}-installer.jar`));
+    }
+  }
+  if (loaderOf(p) === 'fabric') {
     const l = (await json('https://meta.fabricmc.net/v2/versions/loader/' + p.mc))[0];
     if (!l) throw new Error('Fabric bu sürümü desteklemiyor: ' + p.mc);
     version.custom = `fabric-loader-${l.loader.version}-${p.mc}`;
@@ -80,6 +98,7 @@ async function play({ profile: p, account, cfg }) {
     fs.writeFileSync(path.join(d, version.custom + '.json'), await get(`https://meta.fabricmc.net/v2/versions/loader/${p.mc}/${l.loader.version}/profile/json`));
     if (cfg.sodium) await install(p, 'sodium', 'mod').catch(e => send('status', 'Sodium: ' + e.message));
   }
+  if (forge) opts.forge = forge;
   look(game, p.mc, cfg.look);
   const opts = { authorization, root, version, javaPath: await java(p.mc, cfg.java), memory: { max: cfg.ram + 'G', min: '1G' }, overrides: { gameDirectory: game } };
   if (cfg.autoJoin) {
